@@ -14,14 +14,31 @@ router.post('/notification', async (req: Request, res: Response) => {
   try {
     const { order_id, status_code, gross_amount, signature_key, transaction_status, fraud_status } = req.body;
 
-    // Verifikasi signature Midtrans
-    const serverKey = process.env.MIDTRANS_SERVER_KEY ?? '';
+    const serverKey = process.env.MIDTRANS_SERVER_KEY?.trim();
+    if (!serverKey) {
+      console.error('[Midtrans Webhook] MIDTRANS_SERVER_KEY belum dikonfigurasi.');
+      return res.status(503).json({ message: 'Payment notification is temporarily unavailable.' });
+    }
+    if (
+      typeof order_id !== 'string' ||
+      typeof status_code !== 'string' ||
+      typeof gross_amount !== 'string' ||
+      typeof signature_key !== 'string'
+    ) {
+      return res.status(400).json({ message: 'Invalid notification payload.' });
+    }
+
     const expected = crypto
       .createHash('sha512')
       .update(`${order_id}${status_code}${gross_amount}${serverKey}`)
       .digest('hex');
+    const expectedBuffer = Buffer.from(expected);
+    const signatureBuffer = Buffer.from(signature_key);
 
-    if (signature_key !== expected) {
+    if (
+      signatureBuffer.length !== expectedBuffer.length ||
+      !crypto.timingSafeEqual(signatureBuffer, expectedBuffer)
+    ) {
       console.warn('[Midtrans Webhook] Invalid signature for order:', order_id);
       return res.status(403).json({ message: 'Invalid signature' });
     }
@@ -44,27 +61,31 @@ router.post('/notification', async (req: Request, res: Response) => {
       newStatus = 'CANCELLED';
     }
 
-    if (newStatus === null || order.status === newStatus) {
+    if (newStatus === null || order.status !== 'PENDING') {
       return res.json({ message: 'Status tidak memerlukan update' });
     }
 
-    // Jika dibatalkan dari PENDING, kembalikan stok
-    if (newStatus === 'CANCELLED' && order.status === 'PENDING') {
-      await prisma.$transaction(async (tx) => {
-        await tx.order.update({ where: { id: order.id }, data: { status: newStatus as string } });
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.order.updateMany({
+        where: { id: order.id, status: 'PENDING' },
+        data: { status: newStatus },
+      });
+      if (result.count === 0) return false;
+
+      if (newStatus === 'CANCELLED') {
         for (const item of order.items) {
           await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
         }
-      });
-    } else {
-      await prisma.order.update({ where: { id: order.id }, data: { status: newStatus } });
-    }
+      }
+      return true;
+    });
+    if (!updated) return res.json({ message: 'Status tidak memerlukan update' });
 
     console.log(`[Midtrans Webhook] Order #${order.id}: ${order.status} → ${newStatus}`);
     return res.json({ message: 'OK' });
   } catch (error) {
     console.error('[Midtrans Webhook] Error:', error);
-    return res.json({ message: 'Internal Server Error' });
+    return res.status(500).json({ message: 'Internal Server Error' });
   }
 });
 

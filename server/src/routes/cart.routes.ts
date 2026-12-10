@@ -1,9 +1,20 @@
 import { Router, Response } from 'express';
+import { z } from 'zod';
 
 import prisma from '../lib/prisma';
 import { authenticateJWT, AuthRequest } from '../middleware/auth';
 
 const router = Router();
+
+const addCartItemSchema = z.object({
+  productId: z.number().int().positive(),
+  quantity: z.number().int().positive(),
+});
+
+const updateCartItemSchema = z.object({
+  productId: z.number().int().positive(),
+  quantity: z.number().int().nonnegative(),
+});
 
 // Helper: cari atau buat cart milik user
 async function getOrCreateCart(userId: number) {
@@ -36,8 +47,9 @@ router.post('/', authenticateJWT, async (req: AuthRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ message: 'Unauthorized' });
 
-    const { productId, quantity } = req.body;
-    if (!productId || !quantity) return res.status(400).json({ message: 'Data tidak lengkap' });
+    const parsed = addCartItemSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: 'Data item keranjang tidak valid.' });
+    const { productId, quantity } = parsed.data;
 
     const product = await prisma.product.findUnique({ where: { id: productId } });
     if (!product) return res.status(404).json({ message: 'Produk tidak ditemukan.' });
@@ -46,6 +58,13 @@ router.post('/', authenticateJWT, async (req: AuthRequest, res: Response) => {
     }
 
     const cart = await getOrCreateCart(req.user.id);
+    const existing = await prisma.cartItem.findUnique({
+      where: { cartId_productId: { cartId: cart.id, productId } },
+    });
+    if (existing && existing.quantity + quantity > product.stock) {
+      return res.status(400).json({ message: `Stok tidak mencukupi. Sisa stok: ${product.stock}` });
+    }
+
     const item = await prisma.cartItem.upsert({
       where: { cartId_productId: { cartId: cart.id, productId } },
       update: { quantity: { increment: quantity } },
@@ -64,17 +83,25 @@ router.put('/', authenticateJWT, async (req: AuthRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ message: 'Unauthorized' });
 
-    const { productId, quantity } = req.body;
-    if (productId === undefined || quantity === undefined) {
-      return res.status(400).json({ message: 'Data tidak lengkap' });
-    }
+    const parsed = updateCartItemSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: 'Data item keranjang tidak valid.' });
+    const { productId, quantity } = parsed.data;
 
     const cart = await prisma.cart.findUnique({ where: { userId: req.user.id } });
     if (!cart) return res.status(404).json({ message: 'Keranjang tidak ditemukan' });
 
-    if (quantity <= 0) {
+    const existing = await prisma.cartItem.findUnique({
+      where: { cartId_productId: { cartId: cart.id, productId } },
+      include: { product: true },
+    });
+    if (!existing) return res.status(404).json({ message: 'Item keranjang tidak ditemukan' });
+
+    if (quantity === 0) {
       await prisma.cartItem.delete({ where: { cartId_productId: { cartId: cart.id, productId } } });
       return res.json({ message: 'Item dihapus' });
+    }
+    if (quantity > existing.product.stock) {
+      return res.status(400).json({ message: `Stok tidak mencukupi. Sisa stok: ${existing.product.stock}` });
     }
 
     const updated = await prisma.cartItem.update({

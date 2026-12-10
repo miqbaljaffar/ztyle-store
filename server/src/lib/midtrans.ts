@@ -1,11 +1,12 @@
 import MidtransClient from 'midtrans-client';
 import { APP_URL } from './config';
 
-const snap = new MidtransClient.Snap({
-  isProduction: process.env.NODE_ENV === 'production',
-  serverKey: process.env.MIDTRANS_SERVER_KEY!,
-  clientKey: process.env.MIDTRANS_CLIENT_KEY || process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY!,
-});
+export class MidtransConfigurationError extends Error {
+  constructor() {
+    super('Pembayaran belum dikonfigurasi. Hubungi administrator.');
+    this.name = 'MidtransConfigurationError';
+  }
+}
 
 export interface MidtransItemDetail {
   id: string;
@@ -27,6 +28,20 @@ export interface CreateSnapTransactionParams {
   customerDetails: MidtransCustomerDetail;
 }
 
+function getSnapClient() {
+  const serverKey = process.env.MIDTRANS_SERVER_KEY?.trim();
+  const clientKey = (
+    process.env.MIDTRANS_CLIENT_KEY || process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY
+  )?.trim();
+  if (!serverKey || !clientKey) throw new MidtransConfigurationError();
+
+  return new MidtransClient.Snap({
+    isProduction: process.env.NODE_ENV === 'production',
+    serverKey,
+    clientKey,
+  });
+}
+
 export async function createSnapTransaction(params: CreateSnapTransactionParams): Promise<string> {
   const { orderId, grossAmount, itemDetails, customerDetails } = params;
 
@@ -44,8 +59,6 @@ export async function createSnapTransaction(params: CreateSnapTransactionParams)
     },
   };
 
-  const transaction = await snap.createTransaction(parameter);
+  const transaction = await getSnapClient().createTransaction(parameter);
   return transaction.token;
 }
-
-export default snap;

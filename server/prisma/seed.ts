@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { hash } from 'bcrypt';
 
@@ -5,6 +6,16 @@ import { hash } from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!adminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
+    throw new Error('Set ADMIN_EMAIL ke alamat email admin yang valid sebelum menjalankan seed.');
+  }
+  if (!adminPassword || adminPassword.length < 12) {
+    throw new Error('Set ADMIN_PASSWORD ke password unik dengan panjang minimal 12 karakter sebelum menjalankan seed.');
+  }
+
   console.log(`Memulai proses seeding...`);
 
   // --- 1. Seeding Kategori ---
@@ -27,42 +38,25 @@ async function main() {
     console.log(`Kategori "${categoryData.name}" berhasil dibuat atau sudah ada.`);
   }
 
-  // --- 2. Seeding Pengguna (Admin dan Customer) ---
-  console.log(`Membuat pengguna admin dan customer...`);
-
-  // Data untuk Admin (UPDATED)
-  const adminPassword = await hash('Ztyle#0811', 10); // Password baru
-  await prisma.user.upsert({
-    where: { email: 'admin@example.com' }, // Email lama sebagai kunci pencarian
-    update: {
-      email: 'AdminZtyle1108@ztyle.com', // Email baru
-      password: adminPassword, // Password baru yang sudah di-hash
-      role: 'ADMIN',
-      emailVerified: new Date(),
-    },
-    create: {
-      email: 'AdminZtyle1108@ztyle.com', // Email baru
-      name: 'Admin User',
-      password: adminPassword,
-      role: 'ADMIN',
-      emailVerified: new Date(),
-    },
-});
-  console.log(`Pengguna Admin (AdminZtyle1108@ztyle.com) berhasil diperbarui.`);
-
-  // Data untuk Customer (TIDAK BERUBAH)
-  const customerPassword = await hash('customer123', 10);
-  await prisma.user.upsert({
-    where: { email: 'customer@example.com' },
-    update: {},
-    create: {
-      email: 'customer@example.com',
-      name: 'Customer User',
-      password: customerPassword,
-      role: 'CUSTOMER',
-    },
-  });
-  console.log(`Pengguna Customer (customer@example.com) berhasil dibuat.`);
+  // --- 2. Seeding Pengguna Admin ---
+  const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
+  if (existingAdmin) {
+    if (existingAdmin.role !== 'ADMIN') {
+      throw new Error(`Akun ${adminEmail} sudah ada tetapi bukan admin. Seed tidak mengubah peran akun yang sudah ada.`);
+    }
+    console.log(`Admin ${adminEmail} sudah ada; password tidak diubah.`);
+  } else {
+    await prisma.user.create({
+      data: {
+        email: adminEmail,
+        name: 'Admin User',
+        password: await hash(adminPassword, 10),
+        role: 'ADMIN',
+        emailVerified: new Date(),
+      },
+    });
+    console.log(`Admin ${adminEmail} berhasil dibuat.`);
+  }
 
   // --- 3. Seeding Berita (News) ---
   console.log('Membuat data berita...');

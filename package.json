@@ -7,7 +7,10 @@
     "dev": "next dev",
     "build": "prisma generate --schema=server/prisma/schema.prisma && next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:migrate:status": "prisma migrate status",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "tsc --project server/prisma/tsconfig.seed.json --outDir node_modules/.cache/ztyle-prisma-seed && node node_modules/.cache/ztyle-prisma-seed/seed.js"
   },
   "engines": {
     "node": ">=20.9.0"
