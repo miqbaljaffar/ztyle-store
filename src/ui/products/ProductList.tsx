@@ -69,10 +69,8 @@ export default function ProductList({ products, categories, userRole }: ProductL
                       {product.stock === 0 && (
                         <div
                           className="absolute right-2 top-2 z-10 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white"
-                          role="badge"
-                          aria-label="Stok habis"
                         >
-                          STOK HABIS
+                          Stok habis
                         </div>
                       )}
                     </div>

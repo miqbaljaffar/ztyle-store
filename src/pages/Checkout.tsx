@@ -193,15 +193,19 @@ export default function Checkout() {
                   </div>
                   <div className="flex items-center gap-3 mt-2 sm:mt-0">
                     <button
+                      type="button"
                       onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                      className="w-8 h-8 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center font-bold text-gray-600 hover:bg-gray-100 transition-colors"
+                      aria-label={`Kurangi jumlah ${item.name}`}
+                      className="h-11 w-11 rounded-full border border-gray-200 bg-gray-50 font-bold text-gray-700 transition-colors hover:bg-gray-100"
                     >
                       -
                     </button>
                     <span className="w-6 text-center font-bold text-sm">{item.quantity}</span>
                     <button
+                      type="button"
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                      className="w-8 h-8 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center font-bold text-gray-600 hover:bg-gray-100 transition-colors"
+                      aria-label={`Tambah jumlah ${item.name}`}
+                      className="h-11 w-11 rounded-full border border-gray-200 bg-gray-50 font-bold text-gray-700 transition-colors hover:bg-gray-100"
                     >
                       +
                     </button>
@@ -211,10 +215,12 @@ export default function Checkout() {
                       Rp{(item.price * item.quantity).toLocaleString('id-ID')}
                     </strong>
                     <button
+                      type="button"
                       onClick={() => removeFromCart(item.id)}
+                      aria-label={`Hapus ${item.name} dari keranjang`}
                       className="text-gray-400 hover:text-red-500 transition-colors"
                     >
-                      <TrashIcon className="h-5 w-5"/>
+                      <TrashIcon className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -261,9 +267,14 @@ export default function Checkout() {
               
               {addressOption === 'new' && (
                 <div className="pl-7">
+                  <label htmlFor="shipping-address" className="mb-2 block text-sm font-semibold text-gray-700">
+                    Alamat pengiriman baru
+                  </label>
                   <textarea
+                    id="shipping-address"
                     value={shippingAddress}
                     onChange={(e) => setShippingAddress(e.target.value)}
+                    required
                     placeholder="Masukkan alamat lengkap Anda (Jalan, No. Rumah, Kelurahan, Kecamatan, Kota, Kode Pos)"
                     className="w-full p-4 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm leading-relaxed"
                     rows={4}
@@ -303,10 +314,6 @@ export default function Checkout() {
                 <span>Subtotal</span>
                 <span className="text-gray-900 font-bold">Rp{totalPrice.toLocaleString('id-ID')}</span>
               </div>
-              <div className="flex justify-between items-center text-sm text-gray-500 font-medium">
-                <span>Biaya Pengiriman</span>
-                <span className="text-green-600 font-extrabold">Gratis</span>
-              </div>
               <hr className="border-gray-50 my-2" />
               <div className="flex justify-between items-center text-lg font-black text-gray-900 pt-1">
                 <span>Total</span>
@@ -327,9 +334,9 @@ export default function Checkout() {
             </button>
 
             {/* Security Badge */}
-            <div className="flex items-center justify-center gap-2 text-[10px] text-gray-400 font-medium">
-              <ShieldCheckIcon className="h-4 w-4 text-green-500" />
-              <span>Pembayaran aman & terenkripsi oleh Midtrans</span>
+            <div className="flex items-center justify-center gap-2 text-xs text-gray-600 font-medium">
+              <ShieldCheckIcon className="h-4 w-4 text-green-700" aria-hidden="true" />
+              <span>Pembayaran diproses melalui Midtrans</span>
             </div>
           </div>
         </div>

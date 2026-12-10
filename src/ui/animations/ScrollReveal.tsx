@@ -1,6 +1,6 @@
 'use client';
 
-import { m } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
 type Direction = 'up' | 'down' | 'left' | 'right' | 'none';
@@ -47,14 +47,15 @@ export default function ScrollReveal({
 }: ScrollRevealProps) {
   const dist = distance ?? (direction === 'up' || direction === 'down' ? 32 : 24);
   const { x, y } = getInitial(direction, dist);
+  const reduceMotion = useReducedMotion();
 
   return (
     <m.div
       className={className}
-      initial={{ opacity: 0, y, x }}
-      whileInView={{ opacity: 1, y: 0, x: 0 }}
+      initial={reduceMotion ? false : { opacity: 0, y, x }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, x: 0 }}
       viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration, delay, ease: EASE }}
+      transition={reduceMotion ? { duration: 0 } : { duration, delay, ease: EASE }}
     >
       {children}
     </m.div>
@@ -99,12 +100,14 @@ export function StaggerContainer({
   delay = 0,
   staggerDelay = 0.1,
 }: StaggerContainerProps) {
+  const reduceMotion = useReducedMotion();
+
   return (
     <m.div
       className={className}
-      variants={containerVariants(delay, staggerDelay)}
-      initial="hidden"
-      whileInView="visible"
+      variants={reduceMotion ? undefined : containerVariants(delay, staggerDelay)}
+      initial={reduceMotion ? false : 'hidden'}
+      whileInView={reduceMotion ? undefined : 'visible'}
       viewport={{ once: true, margin: '-60px' }}
     >
       {children}
@@ -119,8 +122,14 @@ export function StaggerChild({
   children: ReactNode;
   className?: string;
 }) {
+  const reduceMotion = useReducedMotion();
+
   return (
-    <m.div className={className} variants={childVariants}>
+    <m.div
+      className={className}
+      variants={reduceMotion ? undefined : childVariants}
+      initial={reduceMotion ? false : undefined}
+    >
       {children}
     </m.div>
   );

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FaWhatsapp } from 'react-icons/fa';
-import { EnvelopeIcon, PhoneIcon, MapPinIcon, ClockIcon } from '@heroicons/react/24/outline';
-import { toast } from 'sonner';
+import { EnvelopeIcon } from '@heroicons/react/24/outline';
+
+const CONTACT_EMAIL = 'iqbaljaffar1108@gmail.com';
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -12,8 +13,11 @@ export default function Contact() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success('Terima kasih atas pesan Anda! Kami akan segera menghubungi Anda kembali.');
-    setFormData({ name: '', email: '', message: '' });
+    const subject = encodeURIComponent(`Pesan dari ${formData.name}`);
+    const body = encodeURIComponent(
+      `Nama: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`,
+    );
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -43,7 +47,7 @@ export default function Contact() {
           <h2 className="text-xl font-bold text-gray-900 mb-6">Kirim Pesan</h2>
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="name" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+              <label htmlFor="name" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
                 Nama Lengkap
               </label>
               <input
@@ -54,12 +58,12 @@ export default function Contact() {
                 onChange={handleChange}
                 required
                 placeholder="Nama Lengkap Anda"
-                className="block w-full rounded-md border border-gray-200 py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-gray-400"
+                className="block w-full rounded-md border border-gray-200 py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-gray-500"
               />
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+              <label htmlFor="email" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
                 Email
               </label>
               <input
@@ -70,12 +74,12 @@ export default function Contact() {
                 onChange={handleChange}
                 required
                 placeholder="Alamat email aktif"
-                className="block w-full rounded-md border border-gray-200 py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-gray-400"
+                className="block w-full rounded-md border border-gray-200 py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-gray-500"
               />
             </div>
 
             <div>
-              <label htmlFor="message" className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+              <label htmlFor="message" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
                 Pesan Anda
               </label>
               <textarea
@@ -86,7 +90,7 @@ export default function Contact() {
                 required
                 rows={5}
                 placeholder="Tuliskan pertanyaan atau pesan Anda di sini..."
-                className="block w-full rounded-md border border-gray-200 py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-gray-400 leading-relaxed"
+                className="block w-full rounded-md border border-gray-200 py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-gray-500 leading-relaxed"
               />
             </div>
 
@@ -94,8 +98,11 @@ export default function Contact() {
               type="submit"
               className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-lg shadow-blue-100 text-sm"
             >
-              Kirim Pesan
+              Buka aplikasi email
             </button>
+            <p className="text-xs text-gray-600">
+              Pesan akan dibuka sebagai draf email. Tekan Kirim di aplikasi email Anda untuk mengirimnya.
+            </p>
           </form>
         </div>
 
@@ -105,7 +112,7 @@ export default function Contact() {
           <div className="space-y-6">
             <div className="flex items-start gap-4">
               <div className="bg-green-100 p-2.5 rounded-xl border border-green-200">
-                <FaWhatsapp className="w-5 h-5 text-green-600" />
+                <FaWhatsapp className="w-5 h-5 text-green-600" aria-hidden="true" />
               </div>
               <div>
                 <h3 className="font-bold text-gray-900 text-sm">WhatsApp</h3>
@@ -122,49 +129,13 @@ export default function Contact() {
 
             <div className="flex items-start gap-4">
               <div className="bg-blue-50 p-2.5 rounded-xl border border-blue-100">
-                <EnvelopeIcon className="w-5 h-5 text-blue-600" />
+                <EnvelopeIcon className="w-5 h-5 text-blue-600" aria-hidden="true" />
               </div>
               <div>
                 <h3 className="font-bold text-gray-900 text-sm">Email</h3>
-                <p className="text-gray-600 text-sm mt-1 font-medium">kontak@ztyle.com</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="bg-gray-100 p-2.5 rounded-xl border border-gray-200">
-                <PhoneIcon className="w-5 h-5 text-gray-600" />
-              </div>
-              <div>
-                <h3 className="font-bold text-gray-900 text-sm">Telepon</h3>
-                <p className="text-gray-600 text-sm mt-1 font-medium">+62 123 456 7890</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="bg-gray-100 p-2.5 rounded-xl border border-gray-200">
-                <MapPinIcon className="w-5 h-5 text-gray-600" />
-              </div>
-              <div>
-                <h3 className="font-bold text-gray-900 text-sm">Alamat</h3>
-                <p className="text-gray-600 text-sm mt-1 leading-relaxed font-medium">
-                  Jalan Raya No. 123
-                  <br />
-                  Bandung, Jawa Barat 40123
-                  <br />
-                  Indonesia
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 border-t border-gray-100 pt-6 mt-6">
-              <div className="bg-gray-100 p-2.5 rounded-xl border border-gray-200">
-                <ClockIcon className="w-5 h-5 text-gray-600" />
-              </div>
-              <div>
-                <h3 className="font-bold text-gray-900 text-sm">Jam Operasional</h3>
-                <p className="text-gray-600 text-sm mt-1 font-medium">Senin - Jumat: 09:00 - 18:00 WIB</p>
-                <p className="text-gray-600 text-sm font-medium">Sabtu: 09:00 - 14:00 WIB</p>
-                <p className="text-gray-400 text-xs mt-1 font-bold">Minggu: Libur</p>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue-600 hover:underline text-sm font-semibold mt-1 inline-block">
+                  {CONTACT_EMAIL}
+                </a>
               </div>
             </div>
           </div>

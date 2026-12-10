@@ -35,6 +35,7 @@ export default function Layout() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   /* ── Sticky header shadow on scroll ── */
   useEffect(() => {
@@ -45,12 +46,51 @@ export default function Layout() {
 
   /* ── Lock body scroll when mobile menu is open ── */
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    return () => { document.body.style.overflow = previousOverflow; };
   }, [mobileOpen]);
 
-  /* ── Close mobile menu on route change (click) ── */
-  const closeMenu = () => setMobileOpen(false);
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const getFocusableElements = () =>
+      mobileMenuRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      ) ?? [];
+
+    getFocusableElements()[0]?.focus();
+
+    const handleMenuKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        mobileMenuButtonRef.current?.focus();
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const focusableElements = getFocusableElements();
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleMenuKeyDown);
+    return () => document.removeEventListener('keydown', handleMenuKeyDown);
+  }, [mobileOpen]);
+
+  const closeMenu = () => {
+    setMobileOpen(false);
+    mobileMenuButtonRef.current?.focus();
+  };
 
   return (
     <>
@@ -67,7 +107,7 @@ export default function Layout() {
         <nav className="nav" aria-label="Navigasi utama">
 
           {/* Logo */}
-          <Link to="/" className="logo" aria-label="Ztyle — Halaman utama" onClick={closeMenu}>
+          <Link to="/" className="logo" aria-label="Ztyle, halaman utama" onClick={closeMenu}>
             <img
               src="/Logo.png"
               alt="Ztyle"
@@ -99,7 +139,7 @@ export default function Layout() {
               className="profile-icon"
               aria-label={
                 totalItems > 0
-                  ? `Keranjang — ${totalItems} item`
+                  ? `Keranjang, ${totalItems} item`
                   : 'Keranjang kosong'
               }
               aria-live="polite"
@@ -119,6 +159,7 @@ export default function Layout() {
 
             {/* Mobile hamburger */}
             <button
+              ref={mobileMenuButtonRef}
               type="button"
               className="profile-icon md:hidden"
               onClick={() => setMobileOpen((v) => !v)}
@@ -134,77 +175,89 @@ export default function Layout() {
           </div>
         </nav>
 
-        {/* ── Mobile menu ── */}
+      </header>
+
+      {/* ── Mobile menu ── */}
+      <div
+        id="mobile-menu"
+        ref={mobileMenuRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigasi mobile"
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          top: 'var(--header-height)',
+          zIndex: 90,
+          overflow: 'hidden',
+          pointerEvents: mobileOpen ? 'auto' : 'none',
+        }}
+      >
+        {/* Backdrop */}
         <div
-          id="mobile-menu"
-          ref={mobileMenuRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigasi mobile"
+          onClick={closeMenu}
           style={{
-            position: 'fixed',
+            position: 'absolute',
             inset: 0,
-            top: 'var(--header-height)',
-            zIndex: 90,
-            pointerEvents: mobileOpen ? 'auto' : 'none',
+            background: 'rgba(26,26,26,0.4)',
+            backdropFilter: 'blur(4px)',
+            opacity: mobileOpen ? 1 : 0,
+            transition: 'opacity 0.3s ease',
+          }}
+          aria-hidden="true"
+        />
+
+        {/* Panel */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            width: 'min(85vw, 320px)',
+            height: '100%',
+            background: '#fff',
+            boxShadow: 'var(--shadow-xl)',
+            transform: mobileOpen ? 'translateX(0)' : 'translateX(100%)',
+            transition: 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
+            overflowY: 'auto',
+            padding: '2rem 1.5rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.5rem',
           }}
         >
-          {/* Backdrop */}
-          <div
+          <button
+            type="button"
             onClick={closeMenu}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(26,26,26,0.4)',
-              backdropFilter: 'blur(4px)',
-              opacity: mobileOpen ? 1 : 0,
-              transition: 'opacity 0.3s ease',
-            }}
-            aria-hidden="true"
-          />
-
-          {/* Panel */}
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              width: '280px',
-              height: '100%',
-              background: '#fff',
-              boxShadow: 'var(--shadow-xl)',
-              transform: mobileOpen ? 'translateX(0)' : 'translateX(100%)',
-              transition: 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-              overflowY: 'auto',
-              padding: '2rem 1.5rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.5rem',
-            }}
+            className="mb-2 flex min-h-11 items-center justify-end gap-2 text-sm font-semibold text-gray-700"
           >
-            {NAV_LINKS.map(({ to, label, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                onClick={closeMenu}
-                className={({ isActive }: { isActive: boolean }) =>
-                  [
-                    'block rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200',
-                    isActive ? 'font-semibold' : 'hover:bg-gray-50',
-                  ].join(' ')
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
+            Tutup menu
+            <XMarkIcon className="h-5 w-5" aria-hidden="true" />
+          </button>
+          {NAV_LINKS.map(({ to, label, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              onClick={closeMenu}
+              className={({ isActive }: { isActive: boolean }) =>
+                [
+                  'block rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200',
+                  isActive ? 'font-semibold' : 'hover:bg-gray-50',
+                ].join(' ')
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
 
-            <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--border-light)' }}>
-              <ProfileDropdown />
-            </div>
+          <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--border-light)' }}>
+            <ProfileDropdown />
           </div>
         </div>
-      </header>
+      </div>
 
       {/* ════════════════ MAIN ════════════════ */}
       <main
@@ -223,7 +276,7 @@ export default function Layout() {
 
           {/* Brand col */}
           <div className="footer-logo-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <Link to="/" aria-label="Ztyle — Halaman utama">
+            <Link to="/" aria-label="Ztyle, halaman utama">
               <img
                 src="/Logo1.png"
                 alt="Ztyle"
@@ -235,7 +288,7 @@ export default function Layout() {
               />
             </Link>
             <p style={{ fontSize: '0.875rem', lineHeight: '1.75', color: 'rgba(255,255,255,0.55)', maxWidth: '260px' }}>
-              Koleksi fashion terkurasi — premium material, desain timeless, dikirim ke seluruh Indonesia.
+              Koleksi pakaian untuk berbagai gaya sehari-hari.
             </p>
 
             {/* Social */}
@@ -259,7 +312,7 @@ export default function Layout() {
                 <FaLinkedin size={16} aria-hidden="true" />
               </a>
               <a
-                href="https://wa.me/6212345678"
+                href="https://wa.me/6281388670054"
                 target="_blank"
                 rel="noopener noreferrer nofollow"
                 className="social-icon-btn"
@@ -273,7 +326,7 @@ export default function Layout() {
           {/* Shop links */}
           <div>
             <p className="footer-heading">Koleksi</p>
-            <nav aria-label="Footer — Koleksi">
+            <nav aria-label="Footer, koleksi">
               {FOOTER_SHOP.map(({ to, label }) => (
                 <Link key={to} to={to} className="footer-link">{label}</Link>
               ))}
@@ -283,7 +336,7 @@ export default function Layout() {
           {/* Info links */}
           <div>
             <p className="footer-heading">Informasi</p>
-            <nav aria-label="Footer — Informasi">
+            <nav aria-label="Footer, informasi">
               {FOOTER_INFO.map(({ to, label }) => (
                 <Link key={to} to={to} className="footer-link">{label}</Link>
               ))}
@@ -294,35 +347,10 @@ export default function Layout() {
           <div>
             <p className="footer-heading">Hubungi Kami</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.25rem' }}>
-              <address className="not-italic" style={{ fontSize: '0.8125rem', color: 'rgba(255,255,255,0.55)', lineHeight: '1.8' }}>
-                Jalan Raya No. 123<br />
-                Bandung, Jawa Barat 40123
-              </address>
               <a href="mailto:iqbaljaffar1108@gmail.com" className="footer-link" style={{ fontSize: '0.8125rem' }}>
                 iqbaljaffar1108@gmail.com
               </a>
-              <a href="tel:+621234567890" className="footer-link" style={{ fontSize: '0.8125rem' }}>
-                +62 123 456 7890
-              </a>
             </div>
-
-            {/* Newsletter */}
-            <p className="footer-heading" style={{ marginTop: '1rem' }}>Newsletter</p>
-            <form
-              className="newsletter-form"
-              onSubmit={(e) => e.preventDefault()}
-              aria-label="Daftar newsletter"
-            >
-              <input
-                type="email"
-                placeholder="Email kamu"
-                aria-label="Alamat email untuk newsletter"
-                autoComplete="email"
-              />
-              <button type="submit" aria-label="Daftar newsletter">
-                Daftar
-              </button>
-            </form>
           </div>
         </div>
 
@@ -330,11 +358,7 @@ export default function Layout() {
         <div className="footer-bottom">
           <p>
             &copy; {new Date().getFullYear()} Ztyle.{' '}
-            <span style={{ color: 'rgba(255,255,255,0.25)' }}>Seluruh hak cipta dilindungi.</span>
-            {' '}·{' '}
-            <Link to="/about" className="footer-link" style={{ display: 'inline', fontSize: '0.75rem' }}>
-              Kebijakan Privasi
-            </Link>
+            <span>Seluruh hak cipta dilindungi.</span>
           </p>
         </div>
       </footer>

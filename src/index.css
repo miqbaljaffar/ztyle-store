@@ -12,7 +12,7 @@
     /* Brand colors */
     --color-gold:        #d4891a;
     --color-gold-light:  #e4a93c;
-    --color-gold-dark:   #b86d10;
+    --color-gold-dark:   #a85d00;
     --color-charcoal:    #1a1a1a;
     --color-charcoal-mid:#3d3d3d;
     --color-cream:       #fdf8f0;
@@ -28,7 +28,7 @@
     /* Text */
     --text-primary:   #1a1a1a;
     --text-secondary: #5d5d5d;
-    --text-muted:     #888888;
+    --text-muted:     #6b6b6b;
     --text-inverse:   #ffffff;
     --text-gold:      #d4891a;
 
@@ -109,8 +109,27 @@
     color: inherit;
   }
 
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  input[type='checkbox'],
+  input[type='radio'] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  button:not([data-compact-control]) {
+    min-height: 44px;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--color-gold);
+    outline: 2px solid var(--color-gold-dark);
     outline-offset: 3px;
   }
 
@@ -228,6 +247,8 @@
     color: var(--text-secondary);
     transition: color var(--duration-fast), background var(--duration-fast);
     cursor: pointer;
+    min-width: 44px;
+    min-height: 44px;
   }
   .profile-icon:hover {
     color: var(--text-primary);
@@ -235,7 +256,7 @@
   }
   .profile-icon:focus-visible {
     @apply ring-2;
-    --tw-ring-color: var(--color-gold);
+    --tw-ring-color: var(--color-gold-dark);
   }
   .profile-icon svg {
     @apply block h-6 w-6;
@@ -261,12 +282,14 @@
     animation: slide-down 0.25s var(--ease-expo) both;
   }
 
-  .dropdown-menu a {
-    @apply flex items-center gap-2.5 px-4 py-3 text-sm font-medium no-underline;
+  .dropdown-menu a,
+  .dropdown-menu button {
+    @apply flex w-full items-center gap-2.5 border-0 bg-white px-4 py-3 text-left text-sm font-medium no-underline;
     color: var(--text-secondary);
     transition: background var(--duration-fast), color var(--duration-fast);
   }
-  .dropdown-menu a:hover {
+  .dropdown-menu a:hover,
+  .dropdown-menu button:hover {
     background: var(--surface-secondary);
     color: var(--color-gold-dark);
   }
@@ -276,6 +299,7 @@
     @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border-none px-6 py-2.5 text-sm font-semibold text-white no-underline;
     background: var(--color-charcoal);
     letter-spacing: 0.03em;
+    min-height: 44px;
     transition:
       background var(--duration-fast) var(--ease-smooth),
       transform var(--duration-fast) var(--ease-spring),
@@ -292,7 +316,7 @@
     box-shadow: var(--shadow-sm);
   }
   .btn:focus-visible {
-    outline: 2px solid var(--color-gold);
+    outline: 2px solid var(--color-gold-dark);
     outline-offset: 3px;
   }
   .btn:disabled {
@@ -303,10 +327,11 @@
   .btn-gold {
     @apply btn;
     background: var(--color-gold);
-    color: #fff;
+    color: var(--color-charcoal);
   }
   .btn-gold:hover:not(:disabled) {
     background: var(--color-gold-dark);
+    color: #fff;
     box-shadow: var(--shadow-gold-lg);
   }
 
@@ -435,7 +460,7 @@
 
   .section-eyebrow {
     @apply mb-3 block text-center text-xs font-semibold uppercase tracking-[0.2em];
-    color: var(--color-gold);
+    color: var(--color-gold-dark);
   }
 
   /* ── FEATURE CARDS (why choose us) ── */
@@ -468,7 +493,7 @@
   .feature-icon-wrap {
     @apply mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl;
     background: linear-gradient(135deg, var(--color-cream-deep), var(--surface-secondary));
-    color: var(--color-gold);
+    color: var(--color-gold-dark);
     box-shadow: 0 4px 16px rgba(212, 137, 26, 0.15);
     transition: transform var(--duration-base) var(--ease-spring),
                 box-shadow var(--duration-base) var(--ease-smooth);
@@ -507,7 +532,7 @@
 
   /* ── CAROUSEL CONTROLS ── */
   .carousel-btn {
-    @apply absolute z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white;
+    @apply absolute z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white;
     border: 1px solid var(--border-medium);
     box-shadow: var(--shadow-md);
     color: var(--text-primary);
@@ -528,19 +553,25 @@
     transform: scale(0.95);
   }
   .carousel-dot {
-    @apply block rounded-full transition-all;
+    @apply relative grid h-11 w-11 place-items-center rounded-full border-0 bg-transparent p-0;
+  }
+  .carousel-dot::before {
+    content: '';
+    display: block;
+    width: 6px;
     height: 6px;
+    border-radius: 999px;
     background: var(--border-medium);
     transition: width 0.3s var(--ease-expo), background 0.3s;
   }
-  .carousel-dot.active {
-    background: var(--color-charcoal);
+  .carousel-dot.active::before {
     width: 24px;
-  }
-  .carousel-dot:not(.active) {
-    width: 6px;
+    background: var(--color-charcoal);
   }
   .carousel-dot:hover:not(.active) {
+    background: transparent;
+  }
+  .carousel-dot:hover:not(.active)::before {
     background: var(--text-muted);
   }
 
@@ -648,7 +679,7 @@
   .footer-bottom {
     @apply px-6 py-5 text-center text-xs;
     border-top: 1px solid rgba(255, 255, 255, 0.07);
-    color: rgba(255, 255, 255, 0.35);
+    color: rgba(255, 255, 255, 0.65);
   }
 
   .social-icons {

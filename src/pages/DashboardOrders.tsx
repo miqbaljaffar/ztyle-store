@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EyeIcon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline';
@@ -14,21 +14,51 @@ interface Order {
   paymentProof: string | null;
 }
 
-const ProofModal = ({ imageUrl, onClose }: { imageUrl: string; onClose: () => void }) => (
-  <div className="fixed inset-0 bg-black bg-opacity-75 flex justify-center items-center z-50 p-4 animate-fade-in-fast">
-    <div className="relative bg-white p-4 rounded-2xl max-w-lg w-full">
-      <button
-        onClick={onClose}
-        className="absolute -top-3 -right-3 bg-red-600 hover:bg-red-700 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-md transition-all"
-      >
-        &times;
-      </button>
-      <div className="relative w-full h-[70vh] max-h-[500px] flex items-center justify-center bg-gray-50 rounded-xl overflow-hidden border border-gray-100">
-        <img src={imageUrl} alt="Bukti Pembayaran" className="max-w-full max-h-full object-contain" />
+const ProofModal = ({ imageUrl, onClose }: { imageUrl: string; onClose: () => void }) => {
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        closeButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Bukti pembayaran">
+      <div className="relative w-full max-w-lg rounded-2xl bg-white p-4">
+        <button
+          ref={closeButtonRef}
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup bukti pembayaran"
+          className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center rounded-full bg-red-700 font-bold text-white transition-colors hover:bg-red-800"
+        >
+          &times;
+        </button>
+        <div className="relative flex h-[70vh] max-h-[500px] w-full items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
+          <img src={imageUrl} alt="Bukti pembayaran" className="max-h-full max-w-full object-contain" style={{ aspectRatio: '4 / 3' }} />
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const getStatusBadge = (status: string) => {
   switch (status.toUpperCase()) {
@@ -51,6 +81,7 @@ function OrdersComponent() {
   const [isLoading, setIsLoading] = useState(true);
   const [viewingProof, setViewingProof] = useState<string | null>(null);
   const [totalPages, setTotalPages] = useState(0);
+  const closeProof = useCallback(() => setViewingProof(null), []);
 
   const [searchParams] = useSearchParams();
   const currentPage = Number(searchParams.get('page')) || 1;
@@ -150,28 +181,34 @@ function OrdersComponent() {
                     <div className="flex justify-center items-center gap-1.5">
                       {order.paymentProof && (
                         <button
+                          type="button"
                           onClick={() => setViewingProof(order.paymentProof)}
-                          className="p-2 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-blue-600 transition-colors"
+                          aria-label={`Lihat bukti pembayaran pesanan ${order.id}`}
+                          className="min-w-11 rounded-lg bg-gray-50 p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-blue-700"
                           title="Lihat Bukti Bayar"
                         >
-                          <EyeIcon className="w-4 h-4" />
+                          <EyeIcon className="w-4 h-4" aria-hidden="true" />
                         </button>
                       )}
                       {order.status === 'WAITING_CONFIRMATION' && (
                         <>
                           <button
+                            type="button"
                             onClick={() => handleUpdateStatus(order.id, 'PAID')}
-                            className="p-2 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 hover:text-green-700 transition-colors"
+                            aria-label={`Konfirmasi pembayaran pesanan ${order.id}`}
+                            className="min-w-11 rounded-lg bg-green-50 p-2 text-green-700 transition-colors hover:bg-green-100"
                             title="Konfirmasi Pembayaran"
                           >
-                            <CheckCircleIcon className="w-4 h-4" />
+                            <CheckCircleIcon className="w-4 h-4" aria-hidden="true" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleUpdateStatus(order.id, 'CANCELLED')}
-                            className="p-2 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 hover:text-red-700 transition-colors"
+                            aria-label={`Batalkan pesanan ${order.id}`}
+                            className="min-w-11 rounded-lg bg-red-50 p-2 text-red-700 transition-colors hover:bg-red-100"
                             title="Batalkan Pesanan"
                           >
-                            <XCircleIcon className="w-4 h-4" />
+                            <XCircleIcon className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </>
                       )}
@@ -191,7 +228,7 @@ function OrdersComponent() {
         <Pagination currentPage={currentPage} totalPages={totalPages} />
       </div>
 
-      {viewingProof && <ProofModal imageUrl={viewingProof} onClose={() => setViewingProof(null)} />}
+      {viewingProof && <ProofModal imageUrl={viewingProof} onClose={closeProof} />}
     </div>
   );
 }

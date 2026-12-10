@@ -32,38 +32,47 @@ export default function Products() {
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchProducts = async () => {
       setIsLoading(true);
+      setError(null);
       try {
         const queryStr = searchParams.toString();
-        // Fetch products with the current filters and paging
         const [productsRes, categoriesRes] = await Promise.all([
-          fetch(`/api/products?${queryStr}`),
-          fetch('/api/categories?page=1'), // Category list for sidebar filters
+          fetch(`/api/products?${queryStr}`, { signal: controller.signal }),
+          fetch('/api/categories?page=1', { signal: controller.signal }),
         ]);
 
-        if (productsRes.ok) {
-          const productsData = await productsRes.json();
-          setProducts(productsData.products);
-          setTotalPages(productsData.totalPages);
-          setCurrentPage(productsData.currentPage);
+        if (!productsRes.ok || !categoriesRes.ok) {
+          throw new Error('Katalog produk belum dapat dimuat.');
         }
 
-        if (categoriesRes.ok) {
-          const categoriesData = await categoriesRes.json();
-          setCategories(categoriesData.categories);
-        }
+        const [productsData, categoriesData] = await Promise.all([
+          productsRes.json(),
+          categoriesRes.json(),
+        ]);
+        if (controller.signal.aborted) return;
+        setProducts(productsData.products ?? []);
+        setTotalPages(productsData.totalPages ?? 1);
+        setCurrentPage(productsData.currentPage ?? 1);
+        setCategories(categoriesData.categories ?? []);
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error('Gagal mengambil data produk:', error);
+        setError('Katalog produk belum dapat dimuat. Coba lagi.');
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     fetchProducts();
-  }, [searchParams]);
+    return () => controller.abort();
+  }, [searchParams, retryCount]);
 
   return (
     <div className="space-y-8" style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
@@ -85,7 +94,14 @@ export default function Products() {
           </div>
 
           {isLoading ? (
-            <div className="text-center py-20">Memuat produk...</div>
+            <div className="text-center py-20" role="status" aria-live="polite">Memuat produk...</div>
+          ) : error ? (
+            <div className="card flex flex-col items-center gap-4 text-center" role="alert">
+              <p>{error}</p>
+              <button type="button" className="btn" onClick={() => setRetryCount((count) => count + 1)}>
+                Coba lagi
+              </button>
+            </div>
           ) : (
             <>
               <ProductList products={products} categories={categories} userRole={userRole} />

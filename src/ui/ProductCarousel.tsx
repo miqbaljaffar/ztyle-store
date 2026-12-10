@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 interface Product {
   id: number;
@@ -69,6 +69,7 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
   const [page, setPage] = useState(0);
   const [direction, setDirection] = useState(0);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const reduceMotion = useReducedMotion();
 
   const ITEMS = 3;
   const totalPages = Math.ceil((products?.length ?? 0) / ITEMS);
@@ -83,24 +84,6 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
     setDirection(1);
     setPage((p) => (p === totalPages - 1 ? 0 : p + 1));
   }, [totalPages]);
-
-  /* Auto-advance every 5 s while not hovered */
-  useEffect(() => {
-    if (!showNav || hoveredId !== null) return;
-    const id = setInterval(next, 5000);
-    return () => clearInterval(id);
-  }, [showNav, next, hoveredId]);
-
-  /* Keyboard navigation */
-  useEffect(() => {
-    if (!showNav) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') prev();
-      if (e.key === 'ArrowRight') next();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [showNav, prev, next]);
 
   if (!products || products.length === 0) {
     return (
@@ -156,10 +139,10 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
           <motion.div
             key={page}
             custom={direction}
-            variants={variants}
-            initial="enter"
-            animate="center"
-            exit="exit"
+            variants={reduceMotion ? undefined : variants}
+            initial={reduceMotion ? false : 'enter'}
+            animate={reduceMotion ? undefined : 'center'}
+            exit={reduceMotion ? undefined : 'exit'}
             className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
           >
             {slice.map((product, idx) => (
@@ -167,7 +150,7 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
                 key={product.id}
                 to={`/products/${product.id}`}
                 className="group block"
-                aria-label={`${product.name} — Rp ${product.price?.toLocaleString('id-ID') ?? '—'}`}
+                aria-label={`${product.name}, Rp ${product.price.toLocaleString('id-ID')}`}
                 onMouseEnter={() => setHoveredId(product.id)}
                 onMouseLeave={() => setHoveredId(null)}
               >
@@ -299,19 +282,17 @@ export default function ProductCarousel({ products }: ProductCarouselProps) {
       {showNav && (
         <div
           className="mt-7 flex items-center justify-center gap-2"
-          role="tablist"
+          role="group"
           aria-label="Halaman produk"
         >
           {Array.from({ length: totalPages }).map((_, i) => (
             <button
               key={i}
               type="button"
-              role="tab"
-              aria-selected={page === i}
+              aria-pressed={page === i}
               aria-label={`Halaman ${i + 1} dari ${totalPages}`}
               onClick={() => { setDirection(i > page ? 1 : -1); setPage(i); }}
               className={`carousel-dot${page === i ? ' active' : ''}`}
-              style={{ cursor: 'pointer', border: 'none', padding: 0, outline: 'none' }}
             />
           ))}
         </div>
